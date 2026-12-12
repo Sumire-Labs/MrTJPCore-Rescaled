@@ -30,7 +30,16 @@ import net.minecraft.client.renderer.texture.TextureManager
   * as mouse and keyboard events, as well as draw calls.
   *
   */
-trait TNode extends Gui
+/**
+  * Binary bridge for callers compiled against the Scala 2.11 build, where `Seq` was
+  * `scala.collection.Seq`. Implementing this member covariantly makes the compiler emit
+  * `children()Lscala/collection/Seq;` alongside the immutable accessor.
+  */
+trait TNodeLegacyAccess
+:
+    def children:scala.collection.Seq[TNode]
+
+trait TNode extends Gui with TNodeLegacyAccess
 :
     /**
       * The parent of this node. This will be null if this node is not added to a
@@ -42,7 +51,7 @@ trait TNode extends Gui
       * All children of this array. Do not manipulate this directly. Children can be added to this node with
       * [[TNode.addChild()]]. A child can be removed from its parent with [[TNode.removeFromParent()]].
       */
-    var children = Seq[TNode]()
+    var children:Seq[TNode] = Seq[TNode]()
 
     /**
       * @return A [[Rect]] object that represents the bounds of this node. This does not account for chlid
