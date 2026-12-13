@@ -7,6 +7,12 @@ and release versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1-beta] - 2026-12-14
+
+### Fixed
+
+- Restore the `children()` accessor returning `scala.collection.Seq` on GUI nodes, so mods compiled against the Scala 2.11 build, such as JEI Area Fixer, no longer crash node GUIs with `NoSuchMethodError`.
+
 ## [3.0.0-beta] - 2026-11-17
 
 ### Added
@@ -47,5 +53,6 @@ and release versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject client tile-description packets and restrict tile actions to loaded blocks within eight blocks of the sender.
 - Dispatch client tile actions through the opt-in `MTBlockTile.readFromClient` hook. Consumers must move client action handlers from `read` to this hook and validate permissions and payloads there.
 
-[Unreleased]: https://github.com/Sumire-Labs/MrTJPCore-Rescaled/compare/3.0.0-beta...cleanroom
+[Unreleased]: https://github.com/Sumire-Labs/MrTJPCore-Rescaled/compare/3.0.1-beta...cleanroom
+[3.0.1-beta]: https://github.com/Sumire-Labs/MrTJPCore-Rescaled/compare/3.0.0-beta...3.0.1-beta
 [3.0.0-beta]: https://github.com/Sumire-Labs/MrTJPCore-Rescaled/compare/6f8a17c5d20de0db58f408edaa140a301035cf9e...3.0.0-beta
