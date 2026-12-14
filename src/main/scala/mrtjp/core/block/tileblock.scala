@@ -150,6 +150,10 @@ class MultiTileBlock(mat:Material) extends Block(mat)
             case _ =>
         new JArrayList[ItemStack](list.asJava)
 
+    // Forge callers and other mods' block breakers use either variant; both must agree.
+    override def getDrops(drops: net.minecraft.util.NonNullList[ItemStack], world: IBlockAccess, pos: BlockPos, state: IBlockState, fortune: Int): Unit =
+        drops.addAll(getDrops(world, pos, state, fortune))
+
     override def getPickBlock(state: IBlockState, target: RayTraceResult, world: World, pos: BlockPos, player: EntityPlayer): ItemStack =
         world.getTileEntity(pos) match
             case t: MTBlockTile => t.getPickBlock
