@@ -57,4 +57,8 @@ trait TSimplePropertyString extends Block:
 
     override def getMetaFromState(state: IBlockState): Int = getTypeProperty.values.indexOf(state.getValue(getTypeProperty))
 
-    override def getStateFromMeta(meta: Int): IBlockState = getBlockState.getBaseState.withProperty(getTypeProperty, getTypeProperty.values.get(meta))
+    override def getStateFromMeta(meta: Int): IBlockState = {
+        // Worlds can hold metadata this block never assigns (other versions, edited saves).
+        val values = getTypeProperty.values
+        getBlockState.getBaseState.withProperty(getTypeProperty, values.get(if meta >= 0 && meta < values.size then meta else 0))
+    }
