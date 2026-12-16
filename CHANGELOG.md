@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and release versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0-beta] - 2026-12-16
+
+### Bug Fixes
+
+- Route multi-tile drops through the list-based getDrops ([`e8bd668`](https://github.com/Sumire-Labs/MrTJPCore-Rescaled/commit/e8bd6687cd9879adb4d83af3ad1539022a14ba89))
+- Clamp out-of-range metadata in string property blocks ([`1393c9a`](https://github.com/Sumire-Labs/MrTJPCore-Rescaled/commit/1393c9a76cb31b66a73cc61909e16941b7ce1aa1))
+
+### Build
+
+- [**breaking**] Sync build and release setup with the MDK template ([`ff2f287`](https://github.com/Sumire-Labs/MrTJPCore-Rescaled/commit/ff2f287de6a9a46164074912f16ac4e638a4f4eb))
+
+**Full Changelog**: https://github.com/Sumire-Labs/MrTJPCore-Rescaled/compare/3.0.1-beta...3.1.0-beta
+
+
 ## [Unreleased]
 
 ## [3.0.1-beta] - 2026-12-14
