@@ -41,6 +41,8 @@ configure<CleanroomExtension> {
                         !it.startsWith("-Dmixin.debug.export=") && !it.startsWith("-Dmixin.checks.interfaces=")
                     })
                     username.set(minecraft_username)
+                    // Assertions on for the Mod's own package and its subpackages.
+                    jvmArgs("-ea:${providers.gradleProperty("root_package").get()}...")
                     if (extra_jvm_args.isNotBlank()) jvmArgs(extra_jvm_args.trim().split(Regex("\\s+")))
                     systemProperty("mixin.debug.export", enable_mixin_debug)
                     systemProperty("mixin.checks.interfaces", enable_mixin_debug)

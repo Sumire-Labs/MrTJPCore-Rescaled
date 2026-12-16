@@ -12,7 +12,8 @@
     "updateJSON": @{MOD_UPDATE_JSON_JSON},
     "logoFile": @{MOD_LOGO_JSON},
     "modProperties": {
-      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON}
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
     }
   }
 ]

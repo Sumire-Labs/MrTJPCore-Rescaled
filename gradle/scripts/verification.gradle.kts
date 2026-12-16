@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 import java.io.DataInputStream
 import java.util.jar.JarFile
 import net.minecraftforge.renamer.gradle.RenameJar
+import org.gradle.api.tasks.SourceSetContainer
 
 val mod_id = providers.gradleProperty("mod_id").get()
 val root_package = providers.gradleProperty("root_package").get()
@@ -18,7 +19,7 @@ val accessTransformers = if (atEnabled) configuredTransformers.ifEmpty { listOf(
 val nativeRefmap = providers.gradleProperty("cg.userdev.refmap").get()
 val modVersion = project.version.toString()
 val runtimeJar = tasks.named<RenameJar>("reobfJar").flatMap { it.output }
-val projectClassDirs = extensions.getByType<SourceSetContainer>().getByName("main").output.classesDirs
+val mainClasses = extensions.getByType<SourceSetContainer>().named("main").get().output.classesDirs
 val containedNames = configurations.named("contain").flatMap { it.elements }
     .map { files -> files.map { it.asFile.name }.sorted() }
 
@@ -26,7 +27,7 @@ val verifyModJar = tasks.register("verifyModJar") {
     group = "verification"
     description = "Checks Mod metadata and optional features in the SRG distribution jar."
     inputs.file(runtimeJar)
-    inputs.files(projectClassDirs).withPropertyName("projectClasses")
+    inputs.files(mainClasses).withPropertyName("projectClasses").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("modId", mod_id)
     inputs.property("modPackage", root_package)
     inputs.property("modVersion", modVersion)
@@ -45,12 +46,13 @@ val verifyModJar = tasks.register("verifyModJar") {
         val accessTransformers = (inputs.properties.getValue("accessTransformers") as List<*>).map { it as String }
         val nativeRefmap = inputs.properties.getValue("nativeRefmap") as String
         val expectedContained = (inputs.properties.getValue("containedDependencies") as List<*>).map { it as String }
-        val projectClasses = inputs.files.files.filter { it.isDirectory }.flatMap { root ->
-            root.walkTopDown().filter { it.isFile && it.extension == "class" }
-                .map { it.relativeTo(root).invariantSeparatorsPath }.toList()
+        val inputFiles = inputs.files.files
+        // Match compiled names even when a shaded dependency is relocated into the Mod's package.
+        val projectClasses = inputFiles.filter { it.isDirectory }.flatMap { directory ->
+            directory.walkTopDown().filter { it.isFile && it.extension == "class" }
+                .map { it.relativeTo(directory).invariantSeparatorsPath }.toList()
         }.toSet()
-        val archive = inputs.files.files.single { it.isFile && it.extension == "jar" }
-        JarFile(archive).use { jar ->
+        JarFile(inputFiles.single { it.isFile }).use { jar ->
             val entries = jar.entries().asSequence().toList()
             if (jar.getJarEntry("META-INF/COPYING.LESSER") == null) {
                 throw GradleException("Missing license notice: META-INF/COPYING.LESSER")
@@ -65,10 +67,13 @@ val verifyModJar = tasks.register("verifyModJar") {
                 throw GradleException("Distribution metadata does not match the Mod ID and Git version.")
             }
             check(entries.any { it.name.endsWith(".tasty") }) { "Missing Scala 3 metadata" }
-            check(entries.none { it.name.startsWith("mrtjp/core/") && (it.name.contains("SmokeChecks") || it.name.contains("ServerSmokeMod") || it.name.contains("EnumTest")) }) { "Test classes leaked into distribution" }
+            check(entries.none {
+                it.name.startsWith("mrtjp/core/") &&
+                    listOf("SmokeChecks", "ServerSmokeMod", "EnumTest").any(it.name::contains)
+            }) { "Test classes leaked into distribution" }
             entries.filter { it.name in projectClasses }.forEach { entry ->
                 val major = jar.getInputStream(entry).use { input ->
-                    java.io.DataInputStream(input).run { readInt(); readUnsignedShort(); readUnsignedShort() }
+                    DataInputStream(input).run { readInt(); readUnsignedShort(); readUnsignedShort() }
                 }
                 check(major == 69) { "Expected Java 25 bytecode in ${entry.name}, got $major" }
             }
@@ -102,7 +107,8 @@ val verifyModJar = tasks.register("verifyModJar") {
             }
             val unresolvedToken = Regex("@\\{[^{}\\r\\n]+}")
             entries.filter {
-                !it.isDirectory && (it.name.endsWith(".class") || it.name in listOf("mcmod.info", "pack.mcmeta") ||
+                !it.isDirectory && ((it.name.endsWith(".class") && it.name in projectClasses) ||
+                    it.name in listOf("mcmod.info", "pack.mcmeta") ||
                     it.name.endsWith(".mixin.json"))
             }.forEach { entry ->
                 fun checkText(text: String) {
@@ -146,9 +152,10 @@ val verifyModJar = tasks.register("verifyModJar") {
             if (mixinEnabled) {
                 if (configs != "$mod_id.mixin.json") throw GradleException("Incorrect MixinConfigs attribute.")
                 val config = json(configs) as Map<*, *>
-                val refmap = json(config["refmap"] as String) as Map<*, *>
-                if ((refmap["mappings"] as? Map<*, *>).isNullOrEmpty()) {
-                    throw GradleException("Missing Mixin mappings in the native refmap.")
+                if (config["refmap"] != nativeRefmap) throw GradleException("Mixin config does not use $nativeRefmap.")
+                val refmap = json(nativeRefmap) as Map<*, *>
+                if (refmap["mappings"] !is Map<*, *>) {
+                    throw GradleException("Missing or invalid mappings object in the Mixin refmap.")
                 }
                 listOf("mixins", "client", "server").flatMap { (config[it] as? List<*>).orEmpty() }.forEach { name ->
                     val classFile = "${config["package"]}.$name".replace('.', '/') + ".class"
